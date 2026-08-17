@@ -2,29 +2,24 @@
 
 import Link from "next/link"
 import { useState } from "react"
-import { Heart, Users, Search } from "lucide-react"
+import { signIn } from "next-auth/react"
+import { useRouter } from "next/navigation"
+import { Heart } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { cn } from "@/lib/utils"
-
-const roles = [
-  {
-    id: "family",
-    title: "I need care",
-    description: "Find and hire trusted caregivers.",
-    icon: Search,
-  },
-  {
-    id: "caregiver",
-    title: "I provide care",
-    description: "Offer my services and find jobs.",
-    icon: Users,
-  },
-]
 
 export default function SignupPage() {
-  const [role, setRole] = useState("family")
+  const [error, setError] = useState("")
+  const [pending, setPending] = useState(false)
+  const router = useRouter()
+  async function submit(form: FormData) {
+    setPending(true); setError("")
+    const name = String(form.get("name") ?? ""), email = String(form.get("email") ?? ""), password = String(form.get("password") ?? "")
+    const response = await fetch("/api/auth/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email, password }) })
+    if (!response.ok) { setError((await response.json()).error ?? "Could not create account."); setPending(false); return }
+    await signIn("credentials", { email, password, redirect: false }); router.push("/browse?type=job"); router.refresh()
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-card/40">
@@ -44,45 +39,22 @@ export default function SignupPage() {
             Join CareConnect in just a moment.
           </p>
 
-          <div className="mt-6 grid grid-cols-2 gap-3">
-            {roles.map((r) => {
-              const Icon = r.icon
-              const active = role === r.id
-              return (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => setRole(r.id)}
-                  className={cn(
-                    "flex flex-col items-start gap-2 rounded-xl border p-4 text-left transition-colors",
-                    active
-                      ? "border-primary bg-primary/5 ring-1 ring-primary"
-                      : "border-border hover:border-primary/40",
-                  )}
-                >
-                  <Icon className={cn("h-5 w-5", active ? "text-primary" : "text-muted-foreground")} />
-                  <span className="text-sm font-semibold">{r.title}</span>
-                  <span className="text-xs text-muted-foreground">{r.description}</span>
-                </button>
-              )
-            })}
-          </div>
-
-          <form className="mt-6 space-y-4">
+          <form className="mt-6 space-y-4" action={submit}>
             <div className="space-y-2">
               <Label htmlFor="name">Full name</Label>
-              <Input id="name" placeholder="Jane Doe" required />
+              <Input id="name" name="name" placeholder="Jane Doe" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="you@example.com" required />
+              <Input id="email" name="email" type="email" placeholder="you@example.com" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" placeholder="••••••••" required />
+              <Input id="password" name="password" type="password" minLength={8} placeholder="••••••••" required />
             </div>
-            <Button type="submit" className="w-full" size="lg">
-              Create account
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            <Button type="submit" className="w-full" size="lg" disabled={pending}>
+              {pending ? "Creating account…" : "Create account"}
             </Button>
           </form>
 

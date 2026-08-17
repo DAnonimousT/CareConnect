@@ -1,10 +1,25 @@
+"use client"
+
 import Link from "next/link"
 import { Heart } from "lucide-react"
+import { signIn } from "next-auth/react"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 export default function LoginPage() {
+  const router = useRouter()
+  const [error, setError] = useState("")
+  const [pending, setPending] = useState(false)
+  async function submit(form: FormData) {
+    setPending(true); setError("")
+    const result = await signIn("credentials", { email: form.get("email"), password: form.get("password"), redirect: false })
+    setPending(false)
+    if (result?.error) return setError("Invalid email or password.")
+    router.push("/browse?type=job"); router.refresh()
+  }
   return (
     <div className="flex min-h-dvh flex-col bg-card/40">
       <header className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -23,10 +38,10 @@ export default function LoginPage() {
             Log in to manage your bookings and messages.
           </p>
 
-          <form className="mt-6 space-y-4">
+          <form className="mt-6 space-y-4" action={submit}>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="you@example.com" required />
+              <Input id="email" name="email" type="email" placeholder="you@example.com" required />
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -35,10 +50,11 @@ export default function LoginPage() {
                   Forgot password?
                 </Link>
               </div>
-              <Input id="password" type="password" placeholder="••••••••" required />
+              <Input id="password" name="password" type="password" placeholder="••••••••" required />
             </div>
-            <Button type="submit" className="w-full" size="lg">
-              Log in
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            <Button type="submit" className="w-full" size="lg" disabled={pending}>
+              {pending ? "Logging in…" : "Log in"}
             </Button>
           </form>
 

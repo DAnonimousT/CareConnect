@@ -2,17 +2,19 @@
 
 import Link from "next/link"
 import { useState } from "react"
-import { Heart, Menu, X } from "lucide-react"
+import { signOut, useSession } from "next-auth/react"
+import { ChevronDown, Heart, Menu, Plus, UserRound, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 const navLinks = [
-  { href: "/browse?type=caregiver", label: "Find Care" },
-  { href: "/browse?type=job", label: "Find Jobs" },
+  { href: "/browse", label: "Browse" },
   { href: "/how-it-works", label: "How it Works" },
 ]
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const { data: session } = useSession()
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/90 backdrop-blur">
@@ -37,12 +39,45 @@ export function SiteHeader() {
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
-          <Button variant="ghost" nativeButton={false} render={<Link href="/login" />}>
-            Log in
-          </Button>
-          <Button nativeButton={false} render={<Link href="/signup" />}>
-            Sign up
-          </Button>
+          {session?.user ? (
+            <>
+              <Button nativeButton={false} render={<Link href="/post-job" />}>
+                <Plus className="h-4 w-4" />
+                Post a job
+              </Button>
+              <Button variant="outline" nativeButton={false} render={<Link href="/offer-service" />}>
+                Offer your service
+              </Button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen((value) => !value)}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium transition-colors hover:bg-muted"
+                  aria-expanded={accountOpen}
+                  aria-haspopup="menu"
+                >
+                  {session.user.name}
+                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                </button>
+                {accountOpen && (
+                  <div className="absolute right-0 top-full z-50 mt-2 w-40 rounded-lg border border-border bg-card p-1 shadow-lg" role="menu">
+                    <Link href="/profile" onClick={() => setAccountOpen(false)} className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted" role="menuitem">
+                      <UserRound className="h-4 w-4" />
+                      Profile
+                    </Link>
+                    <button type="button" onClick={() => signOut({ callbackUrl: "/" })} className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-muted" role="menuitem">
+                      Log out
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <Button variant="ghost" nativeButton={false} render={<Link href="/login" />}>Log in</Button>
+              <Button nativeButton={false} render={<Link href="/signup" />}>Sign up</Button>
+            </>
+          )}
         </div>
 
         <button
@@ -69,19 +104,21 @@ export function SiteHeader() {
               </Link>
             ))}
             <div className="mt-2 flex flex-col gap-2">
-              <Button
-                variant="outline"
-                nativeButton={false}
-                render={<Link href="/login" onClick={() => setOpen(false)} />}
-              >
-                Log in
-              </Button>
-              <Button
-                nativeButton={false}
-                render={<Link href="/signup" onClick={() => setOpen(false)} />}
-              >
-                Sign up
-              </Button>
+              {session?.user ? (
+                <>
+                  <Button nativeButton={false} render={<Link href="/post-job" onClick={() => setOpen(false)} />}>
+                    <Plus className="h-4 w-4" />
+                    Post a job
+                  </Button>
+                  <Button variant="outline" nativeButton={false} render={<Link href="/offer-service" onClick={() => setOpen(false)} />}>Offer your service</Button>
+                  <Button variant="outline" onClick={() => signOut({ callbackUrl: "/" })}>Log out</Button>
+                </>
+              ) : (
+                <>
+                  <Button variant="outline" nativeButton={false} render={<Link href="/login" onClick={() => setOpen(false)} />}>Log in</Button>
+                  <Button nativeButton={false} render={<Link href="/signup" onClick={() => setOpen(false)} />}>Sign up</Button>
+                </>
+              )}
             </div>
           </nav>
         </div>

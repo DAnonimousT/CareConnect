@@ -3,7 +3,7 @@ import { MapPin, Star, BadgeCheck, Clock } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { getCategory, type Listing } from "@/lib/data"
+import { getCategoryIcon, type Listing } from "@/lib/marketplace"
 
 function initials(name: string) {
   return name
@@ -14,8 +14,7 @@ function initials(name: string) {
 }
 
 export function ListingCard({ listing }: { listing: Listing }) {
-  const category = getCategory(listing.category)
-  const Icon = category?.icon
+  const Icon = getCategoryIcon(listing.category)
 
   return (
     <Link href={`/listing/${listing.id}`} className="group block h-full">
@@ -56,7 +55,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
             {Icon && (
               <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground">
                 <Icon className="h-3.5 w-3.5" />
-                {category?.shortLabel}
+                {listing.category.replace("_", " ")}
               </span>
             )}
             <span className="inline-flex items-center gap-1 text-xs">

@@ -2,10 +2,10 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ListingCard } from "@/components/listing-card"
-import { listings } from "@/lib/data"
+import { getListings } from "@/lib/marketplace-queries"
 
-export function Featured() {
-  const featured = listings.filter((l) => l.type === "caregiver").slice(0, 6)
+export async function Featured() {
+  const featured = await getListings("caregiver", 6)
 
   return (
     <section className="border-y border-border bg-card/50">

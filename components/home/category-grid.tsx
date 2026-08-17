@@ -1,8 +1,10 @@
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
-import { categories } from "@/lib/data"
+import { getCategories } from "@/lib/marketplace-queries"
+import { getCategoryIcon } from "@/lib/marketplace"
 
-export function CategoryGrid() {
+export async function CategoryGrid() {
+  const categories = await getCategories()
   return (
     <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-2xl text-center">
@@ -16,7 +18,7 @@ export function CategoryGrid() {
 
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {categories.map((c) => {
-          const Icon = c.icon
+          const Icon = getCategoryIcon(c.id)
           return (
             <Link
               key={c.id}

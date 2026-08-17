@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { Heart } from "lucide-react"
-import { categories } from "@/lib/data"
+import { getCategories } from "@/lib/marketplace-queries"
 
 const columns = [
   {
@@ -23,7 +23,8 @@ const columns = [
   },
 ]
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const categories = await getCategories()
   return (
     <footer className="border-t border-border bg-card">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">

@@ -12,14 +12,16 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { ListingCard } from "@/components/listing-card"
-import { categories, listings, type CategoryId, type ListingType } from "@/lib/data"
+import { getCategoryIcon, type Category, type CategoryId, type Listing, type ListingType } from "@/lib/marketplace"
 
 type Props = {
   initialType?: string
   initialCategory?: string
+  categories: Category[]
+  listings: Listing[]
 }
 
-export function BrowseClient({ initialType, initialCategory }: Props) {
+export function BrowseClient({ initialType, initialCategory, categories, listings }: Props) {
   const [type, setType] = useState<ListingType | "all">(
     initialType === "job" || initialType === "caregiver" ? initialType : "all",
   )
@@ -87,7 +89,7 @@ export function BrowseClient({ initialType, initialCategory }: Props) {
             className="pl-9"
           />
         </div>
-        <Select value={sort} onValueChange={setSort}>
+        <Select value={sort} onValueChange={(value) => setSort(value ?? "recommended")}>
           <SelectTrigger className="w-full sm:w-48">
             <SlidersHorizontal className="h-4 w-4" />
             <SelectValue placeholder="Sort by" />
@@ -125,7 +127,7 @@ export function BrowseClient({ initialType, initialCategory }: Props) {
           All services
         </Button>
         {categories.map((c) => {
-          const Icon = c.icon
+          const Icon = getCategoryIcon(c.id)
           return (
             <Button
               key={c.id}

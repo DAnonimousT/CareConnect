@@ -18,7 +18,8 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { ListingCard } from "@/components/listing-card"
 import { MessageDialog } from "@/components/message-dialog"
-import { getCategory, getListing, listings } from "@/lib/data"
+import { getCategories, getListing, getListings } from "@/lib/marketplace-queries"
+import { getCategoryIcon } from "@/lib/marketplace"
 
 function initials(name: string) {
   return name
@@ -34,14 +35,15 @@ export default async function ListingPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const listing = getListing(id)
+  const listing = await getListing(id)
   if (!listing) notFound()
 
-  const category = getCategory(listing.category)
-  const Icon = category?.icon
+  const categories = await getCategories()
+  const category = categories.find((item) => item.id === listing.category)
+  const Icon = getCategoryIcon(listing.category)
   const isJob = listing.type === "job"
 
-  const related = listings
+  const related = (await getListings())
     .filter((l) => l.category === listing.category && l.id !== listing.id)
     .slice(0, 3)
 

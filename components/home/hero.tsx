@@ -2,9 +2,10 @@ import Link from "next/link"
 import Image from "next/image"
 import { Search, BadgeCheck, Star } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { stats } from "@/lib/data"
+import { getStats } from "@/lib/marketplace-queries"
 
-export function Hero() {
+export async function Hero() {
+  const stats = await getStats()
   return (
     <section className="relative overflow-hidden border-b border-border bg-background">
       <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-8 lg:py-24 lg:px-8">
@@ -34,7 +35,7 @@ export function Hero() {
               size="lg"
               variant="outline"
               nativeButton={false}
-              render={<Link href="/post" />}
+              render={<Link href="/post-job" />}
             >
               Post a job — it&apos;s free
             </Button>

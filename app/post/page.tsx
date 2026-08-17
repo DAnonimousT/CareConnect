@@ -1,8 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { usePathname, useRouter } from "next/navigation"
+import { useSession } from "next-auth/react"
 import { SiteHeader } from "@/components/site-header"
-import { SiteFooter } from "@/components/site-footer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -15,11 +16,27 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Card, CardContent } from "@/components/ui/card"
-import { categories } from "@/lib/data"
-import { cn } from "@/lib/utils"
+import type { Category } from "@/lib/marketplace"
 
 export default function PostPage() {
-  const [mode, setMode] = useState<"job" | "profile">("job")
+  const pathname = usePathname()
+  const mode = pathname === "/offer-service" ? "profile" : "job"
+  const [categories, setCategories] = useState<Category[]>([])
+  const [category, setCategory] = useState("")
+  const [error, setError] = useState("")
+  const [pending, setPending] = useState(false)
+  const { status } = useSession()
+  const router = useRouter()
+  useEffect(() => { if (status === "unauthenticated") router.replace("/login") }, [status, router])
+  useEffect(() => { fetch("/api/categories").then((r) => r.json()).then(setCategories).catch(() => setError("Could not load care categories.")) }, [])
+  async function submit(form: FormData) {
+    setPending(true); setError("")
+    const response = await fetch("/api/listings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode, category, title: form.get("title"), location: form.get("location"), rate: form.get("rate"), availability: form.get("availability"), description: form.get("description") }) })
+    setPending(false)
+    if (!response.ok) return setError((await response.json()).error ?? "Could not publish listing.")
+    router.push(`/listing/${(await response.json()).id}`)
+  }
+  if (status === "loading") return null
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -27,54 +44,23 @@ export default function PostPage() {
       <main className="flex-1">
         <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
           <h1 className="text-3xl font-semibold tracking-tight text-balance">
-            Create a listing
+            {mode === "job" ? "Post a job" : "Offer your service"}
           </h1>
           <p className="mt-2 text-muted-foreground">
-            Post a job to find help, or create a profile to offer your services.
+            {mode === "job" ? "Tell caregivers what help you need." : "Create a profile so clients can find you."}
           </p>
-
-          <div className="mt-6 grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setMode("job")}
-              className={cn(
-                "rounded-xl border p-4 text-left transition-colors",
-                mode === "job"
-                  ? "border-primary bg-primary/5 ring-1 ring-primary"
-                  : "border-border hover:border-primary/40",
-              )}
-            >
-              <span className="text-sm font-semibold">Post a job</span>
-              <p className="mt-1 text-xs text-muted-foreground">
-                I&apos;m a family looking to hire.
-              </p>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("profile")}
-              className={cn(
-                "rounded-xl border p-4 text-left transition-colors",
-                mode === "profile"
-                  ? "border-primary bg-primary/5 ring-1 ring-primary"
-                  : "border-border hover:border-primary/40",
-              )}
-            >
-              <span className="text-sm font-semibold">Create a profile</span>
-              <p className="mt-1 text-xs text-muted-foreground">
-                I&apos;m a caregiver offering services.
-              </p>
-            </button>
-          </div>
 
           <Card className="mt-6">
             <CardContent className="p-6">
-              <form className="space-y-5">
+              <form className="space-y-5" action={submit}>
                 <div className="space-y-2">
                   <Label htmlFor="title">
                     {mode === "job" ? "Job title" : "Profile headline"}
                   </Label>
                   <Input
                     id="title"
+                    name="title"
+                    required
                     placeholder={
                       mode === "job"
                         ? "e.g. Part-time nanny for 2 kids"
@@ -86,7 +72,7 @@ export default function PostPage() {
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="category">Service type</Label>
-                    <Select>
+                    <Select value={category} onValueChange={(value) => setCategory(value ?? "")}>
                       <SelectTrigger id="category">
                         <SelectValue placeholder="Choose a service" />
                       </SelectTrigger>
@@ -101,7 +87,7 @@ export default function PostPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="location">Location</Label>
-                    <Input id="location" placeholder="City, State" />
+                    <Input id="location" name="location" placeholder="City, State" required />
                   </div>
                 </div>
 
@@ -110,11 +96,11 @@ export default function PostPage() {
                     <Label htmlFor="rate">
                       {mode === "job" ? "Budget / rate" : "Your rate"}
                     </Label>
-                    <Input id="rate" placeholder="e.g. $25" />
+                    <Input id="rate" name="rate" type="number" min="0" step="0.01" placeholder="e.g. 25" required />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="availability">Availability</Label>
-                    <Input id="availability" placeholder="e.g. Weekday afternoons" />
+                    <Input id="availability" name="availability" placeholder="e.g. Weekday afternoons" required />
                   </div>
                 </div>
 
@@ -124,6 +110,8 @@ export default function PostPage() {
                   </Label>
                   <Textarea
                     id="description"
+                    name="description"
+                    required
                     rows={5}
                     placeholder={
                       mode === "job"
@@ -134,11 +122,9 @@ export default function PostPage() {
                 </div>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-                  <Button type="button" variant="outline">
-                    Save draft
-                  </Button>
-                  <Button type="submit">
-                    {mode === "job" ? "Post job" : "Publish profile"}
+                  {error && <p className="self-center text-sm text-destructive">{error}</p>}
+                  <Button type="submit" disabled={pending || !category}>
+                    {pending ? "Publishing…" : mode === "job" ? "Post job" : "Publish profile"}
                   </Button>
                 </div>
               </form>
@@ -146,7 +132,6 @@ export default function PostPage() {
           </Card>
         </div>
       </main>
-      <SiteFooter />
     </div>
   )
 }

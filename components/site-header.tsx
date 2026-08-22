@@ -5,11 +5,14 @@ import { useState } from "react"
 import { signOut, useSession } from "next-auth/react"
 import { ChevronDown, Heart, Menu, Plus, UserRound, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
 const navLinks = [
   { href: "/browse", label: "Browse" },
   { href: "/how-it-works", label: "How it Works" },
 ]
+
+function initials(name: string) { return name.split(" ").map((part) => part[0]).slice(0, 2).join("") }
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false)
@@ -56,6 +59,7 @@ export function SiteHeader() {
                   aria-expanded={accountOpen}
                   aria-haspopup="menu"
                 >
+                  <Avatar className="h-7 w-7"><AvatarImage src={session.user.image ?? undefined} alt="" /><AvatarFallback>{initials(session.user.name ?? "User")}</AvatarFallback></Avatar>
                   {session.user.name}
                   <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 </button>

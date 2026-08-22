@@ -6,7 +6,7 @@ export type ListingType = "caregiver" | "job"
 export type Category = { id: CategoryId; label: string; shortLabel: string; description: string }
 
 export type Listing = {
-  id: string; type: ListingType; category: CategoryId; title: string; name: string; avatar?: string
+  id: string; ownerId: string; type: ListingType; category: CategoryId; title: string; name: string; avatar?: string
   location: string; rate: string; rateUnit: string; rating?: number; reviews?: number
   experience: string; availability: string; verified: boolean; bio: string; highlights: string[]; postedAt: string
 }

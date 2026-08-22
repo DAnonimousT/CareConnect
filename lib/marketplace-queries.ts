@@ -16,7 +16,7 @@ const postedAt = (value: unknown) => {
 function toListing(row: Row, type: ListingType): Listing {
   const rate = Number(row.rate ?? row.hourly_rate)
   return {
-    id: asText(row.id), type, category: asText(row.category_id) as CategoryId, title: asText(row.title ?? row.headline),
+    id: asText(row.id), ownerId: asText(row.owner_id ?? row.id), type, category: asText(row.category_id) as CategoryId, title: asText(row.title ?? row.headline),
     name: asText(row.name), avatar: row.profile_image ? asText(row.profile_image) : undefined,
     location: asText(row.location), rate: `$${rate % 1 === 0 ? rate : rate.toFixed(2)}`,
     rateUnit: asText(row.rate_unit), rating: row.rating == null ? undefined : Number(row.rating),
@@ -34,10 +34,10 @@ export async function getListings(type?: ListingType, limit?: number): Promise<L
   const params: (string | number)[] = []
   const clauses: string[] = []
   if (!type || type === "caregiver") {
-    clauses.push(`SELECT cp.user_id id, 'caregiver' listing_type, cpc.category_id, cp.headline, u.name, u.profile_image, cp.location, cp.hourly_rate, cp.rate_unit, cp.experience, cp.availability, cp.highlights, u.is_verified, u.bio, u.created_at, AVG(r.rating) rating, COUNT(r.id) review_count FROM caregiver_profiles cp JOIN users u ON u.id = cp.user_id JOIN caregiver_profile_categories cpc ON cpc.caregiver_id = cp.user_id LEFT JOIN reviews r ON r.reviewee_id = u.id GROUP BY cp.user_id, cpc.category_id`)
+    clauses.push(`SELECT cp.user_id id, cp.user_id owner_id, 'caregiver' listing_type, cpc.category_id, cp.headline, u.name, u.profile_image, cp.location, cp.hourly_rate, cp.rate_unit, cp.experience, cp.availability, cp.highlights, u.is_verified, u.bio, u.created_at, AVG(r.rating) rating, COUNT(r.id) review_count FROM caregiver_profiles cp JOIN users u ON u.id = cp.user_id JOIN caregiver_profile_categories cpc ON cpc.caregiver_id = cp.user_id LEFT JOIN reviews r ON r.reviewee_id = u.id GROUP BY cp.user_id, cpc.category_id`)
   }
   if (!type || type === "job") {
-    clauses.push(`SELECT j.id, 'job' listing_type, j.category_id, j.title, u.name, u.profile_image, j.location, j.rate, j.rate_unit, j.experience, j.availability, j.highlights, u.is_verified, j.description, j.created_at, NULL rating, 0 review_count FROM job_listings j JOIN users u ON u.id = j.client_id WHERE j.status = 'open'`)
+    clauses.push(`SELECT j.id, j.client_id owner_id, 'job' listing_type, j.category_id, j.title, u.name, u.profile_image, j.location, j.rate, j.rate_unit, j.experience, j.availability, j.highlights, u.is_verified, j.description, j.created_at, NULL rating, 0 review_count FROM job_listings j JOIN users u ON u.id = j.client_id WHERE j.status = 'open'`)
   }
   let sql = `SELECT * FROM (${clauses.join(" UNION ALL ")}) listings ORDER BY created_at DESC`
   if (limit) { sql += " LIMIT ?"; params.push(limit) }

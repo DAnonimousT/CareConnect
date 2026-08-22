@@ -85,3 +85,30 @@ CREATE TABLE IF NOT EXISTS reviews (
   FOREIGN KEY (reviewee_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS conversations (
+  id CHAR(36) PRIMARY KEY,
+  participant_one_id CHAR(36) NOT NULL,
+  participant_two_id CHAR(36) NOT NULL,
+  listing_id CHAR(36) NOT NULL,
+  listing_type ENUM('job', 'caregiver') NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY one_conversation_per_listing (participant_one_id, participant_two_id, listing_id),
+  INDEX conversation_participant_one (participant_one_id, updated_at),
+  INDEX conversation_participant_two (participant_two_id, updated_at),
+  FOREIGN KEY (participant_one_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (participant_two_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id CHAR(36) PRIMARY KEY,
+  conversation_id CHAR(36) NOT NULL,
+  sender_id CHAR(36) NOT NULL,
+  body TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  read_at TIMESTAMP NULL,
+  INDEX message_conversation (conversation_id, created_at),
+  FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE,
+  FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
+);

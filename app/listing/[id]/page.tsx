@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { ListingCard } from "@/components/listing-card"
-import { MessageDialog } from "@/components/message-dialog"
+import { ChatLauncher } from "@/components/chat/chat-launcher"
 import { getCategories, getListing, getListings } from "@/lib/marketplace-queries"
 import { getCategoryIcon } from "@/lib/marketplace"
 
@@ -166,12 +166,10 @@ export default async function ListingPage({
                   <p className="mt-1 text-sm text-muted-foreground">Posted {listing.postedAt}</p>
 
                   <div className="mt-6 flex flex-col gap-3">
-                    <MessageDialog
-                      name={listing.name}
-                      avatar={listing.avatar}
-                      verified={listing.verified}
-                      isJob={isJob}
-                      triggerLabel={isJob ? "Message about this job" : `Message ${listing.name.split(" ")[0]}`}
+                    <ChatLauncher
+                      listingId={listing.id}
+                      listingType={listing.type}
+                      label={isJob ? "Message about this job" : `Message ${listing.name.split(" ")[0]}`}
                     />
                     <Button size="lg" variant="outline" className="w-full">
                       Save to favorites
